@@ -301,7 +301,7 @@ class Admin {
 	private function get_otter_status(): string {
 		$status = 'not-installed';
 
-		if ( file_exists( ABSPATH . 'wp-content/plugins/otter-blocks/otter-blocks.php' ) ) {
+		if ( file_exists( WP_PLUGIN_DIR . '/otter-blocks/otter-blocks.php' ) ) {
 			return 'installed';
 		}
 
