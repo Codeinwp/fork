@@ -69,4 +69,43 @@ class Test_Welcome_Notice extends WP_UnitTestCase {
 
 		$this->assertSame( '', ob_get_clean() );
 	}
+
+	/**
+	 * @dataProvider dismissal_nonces
+	 */
+	public function test_dismissal_reports_whether_it_was_saved( $nonce_kind, $expected_status, $expected_option ) {
+		$saved_post = $_POST;
+		$_POST     = array();
+		if ( 'valid' === $nonce_kind ) {
+			$_POST['nonce'] = wp_create_nonce( 'fork-dismiss-welcome-notice' );
+		} elseif ( 'invalid' === $nonce_kind ) {
+			$_POST['nonce'] = 'expired-or-invalid';
+		}
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		add_filter( 'wp_die_ajax_handler', function () {
+			return function ( $message, $title, $args ) {
+				throw new RuntimeException( (string) ( $args['response'] ?? 200 ) );
+			};
+		} );
+
+		$status = null;
+		try {
+			( new Fork\Admin() )->remove_welcome_notice();
+		} catch ( RuntimeException $exception ) {
+			$status = (int) $exception->getMessage();
+		} finally {
+			$_POST = $saved_post;
+		}
+
+		$this->assertSame( $expected_status, $status );
+		$this->assertSame( $expected_option, get_option( Fork\Constants::CACHE_KEYS['dismissed-welcome-notice'] ) );
+	}
+
+	public function dismissal_nonces() {
+		return array(
+			'valid nonce'   => array( 'valid', 200, 'yes' ),
+			'invalid nonce' => array( 'invalid', 403, false ),
+			'missing nonce' => array( 'missing', 403, false ),
+		);
+	}
 }
