@@ -45,7 +45,7 @@ function handleWelcomeNotice( $ ) {
 
 	$( installBtn ).on( 'click', async () => {
 		installSpinner.removeClass( 'hidden' );
-		installBtn.attr( 'disabled', true );
+		installBtn.prop( 'disabled', true );
 
 		if ( otterStatus === 'installed' ) {
 			await activateOtter();
@@ -61,8 +61,7 @@ function handleWelcomeNotice( $ ) {
 		$.post( ajaxUrl, {
 			nonce,
 			action: 'fork_dismiss_welcome_notice',
-			success: hideAndRemoveNotice,
-		} );
+		} ).done( hideAndRemoveNotice );
 	} );
 }
 

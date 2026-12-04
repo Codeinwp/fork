@@ -204,11 +204,8 @@ class Admin {
 	 * @return void
 	 */
 	public function remove_welcome_notice() {
-		if ( ! isset( $_POST['nonce'] ) ) {
-			return;
-		}
-		if ( ! wp_verify_nonce( sanitize_text_field( $_POST['nonce'] ), 'fork-dismiss-welcome-notice' ) ) {
-			return;
+		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( $_POST['nonce'] ), 'fork-dismiss-welcome-notice' ) ) {
+			wp_die( -1, 403 );
 		}
 		update_option( Constants::CACHE_KEYS['dismissed-welcome-notice'], 'yes' );
 		wp_die();
@@ -301,7 +298,7 @@ class Admin {
 	private function get_otter_status(): string {
 		$status = 'not-installed';
 
-		if ( file_exists( ABSPATH . 'wp-content/plugins/otter-blocks/otter-blocks.php' ) ) {
+		if ( file_exists( WP_PLUGIN_DIR . '/otter-blocks/otter-blocks.php' ) ) {
 			return 'installed';
 		}
 
