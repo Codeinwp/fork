@@ -61,6 +61,18 @@ class Test_Block_Patterns extends WP_UnitTestCase {
 		$this->assertSame( 'Fork Patterns', WP_Block_Pattern_Categories_Registry::get_instance()->get_registered( 'fork' )['label'] );
 	}
 
+	public function test_registered_patterns_have_distinct_titles() {
+		$handler = new Fork\Block_Patterns();
+		remove_action( 'init', array( $handler, 'run' ) );
+		$handler->run();
+
+		$registry = WP_Block_Patterns_Registry::get_instance();
+		$titles   = array_column( $registry->get_all_registered(), 'title' );
+		$this->assertCount( count( $titles ), array_unique( $titles ) );
+		$this->assertSame( __( 'Front page hero', 'fork' ), $registry->get_registered( 'fork/front-page-hero' )['title'] );
+		$this->assertSame( __( 'Hero with feature boxes', 'fork' ), $registry->get_registered( 'fork/hero-with-feature-boxes' )['title'] );
+	}
+
 	public function test_run_uses_filters_added_after_construction() {
 		$handler = new Fork\Block_Patterns();
 		remove_action( 'init', array( $handler, 'run' ) );
