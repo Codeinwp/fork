@@ -19,6 +19,8 @@ function handleWelcomeNotice( $ ) {
 	const notice = $( '.fork-welcome-notice' );
 	const installText = installBtn.find( '.text' );
 	const installSpinner = installBtn.find( '.dashicons' );
+	const initialText = installText.text();
+	let otterInstalled = otterStatus === 'installed';
 
 	const hideAndRemoveNotice = () => {
 		notice.fadeTo( 100, 0, () => {
@@ -30,31 +32,51 @@ function handleWelcomeNotice( $ ) {
 
 	const activateOtter = async () => {
 		installText.text( activating );
-		await activatePlugin( activationUrl );
+		const activation = await activatePlugin( activationUrl );
+		if ( ! activation.success ) {
+			return false;
+		}
 
-		await $.post( ajaxUrl, {
+		const reference = await $.post( ajaxUrl, {
 			nonce: otterRefNonce,
 			action: 'fork_set_otter_ref',
 		} );
+		if ( reference?.success !== true ) {
+			return false;
+		}
 
 		installSpinner.removeClass( 'dashicons-update' );
 		installSpinner.addClass( 'dashicons-yes' );
 		installText.text( done );
 		setTimeout( hideAndRemoveNotice, 1500 );
+		return true;
 	};
 
 	$( installBtn ).on( 'click', async () => {
 		installSpinner.removeClass( 'hidden' );
 		installBtn.prop( 'disabled', true );
 
-		if ( otterStatus === 'installed' ) {
-			await activateOtter();
-			return;
-		}
+		let succeeded = false;
+		try {
+			if ( ! otterInstalled ) {
+				installText.text( installing );
+				const installation = await installPlugin( 'otter-blocks' );
+				if ( ! installation.success ) {
+					return;
+				}
+				otterInstalled = true;
+			}
 
-		installText.text( installing );
-		await installPlugin( 'otter-blocks' );
-		await activateOtter();
+			succeeded = await activateOtter();
+		} catch {
+			return;
+		} finally {
+			if ( ! succeeded ) {
+				installSpinner.addClass( 'hidden' );
+				installText.text( initialText );
+				installBtn.prop( 'disabled', false );
+			}
+		}
 	} );
 
 	$( dismissBtn ).on( 'click', () => {

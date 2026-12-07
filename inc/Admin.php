@@ -102,11 +102,8 @@ class Admin {
 	 * @return void
 	 */
 	public function remove_design_pack_notice() {
-		if ( ! isset( $_POST['nonce'] ) ) {
-			return;
-		}
-		if ( ! wp_verify_nonce( sanitize_text_field( $_POST['nonce'] ), 'fork-dismiss-design-pack-notice' ) ) {
-			return;
+		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( $_POST['nonce'] ), 'fork-dismiss-design-pack-notice' ) ) {
+			wp_die( -1, 403 );
 		}
 		update_option( Constants::CACHE_KEYS['dismissed-fse-design-pack-notice'], 'yes' );
 		wp_die();
@@ -217,12 +214,8 @@ class Admin {
 	 * @return void
 	 */
 	public function set_otter_ref() {
-		if ( empty( $_POST['nonce'] ) ) {
-			return;
-		}
-
-		if ( ! wp_verify_nonce( sanitize_text_field( $_POST['nonce'] ), 'fork-set-otter-ref' ) ) {
-			return;
+		if ( empty( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( $_POST['nonce'] ), 'fork-set-otter-ref' ) ) {
+			wp_die( -1, 403 );
 		}
 
 		update_option( self::OTTER_REF, 'fork' );

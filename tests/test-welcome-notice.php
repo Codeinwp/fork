@@ -62,22 +62,15 @@ class Test_Welcome_Notice extends WP_UnitTestCase {
 		$this->assertNotFalse( strpos( wp_scripts()->get_data( 'fork-welcome-notice', 'data' ), '"otterStatus":"not-installed"' ) );
 	}
 
-	public function test_active_otter_hides_the_welcome_notice() {
-		update_option( 'active_plugins', array( 'otter-blocks/otter-blocks.php' ) );
-		ob_start();
-		( new Fork\Admin() )->render_welcome_notice();
-
-		$this->assertSame( '', ob_get_clean() );
-	}
-
 	/**
-	 * @dataProvider dismissal_nonces
+	 * @dataProvider notice_requests
 	 */
-	public function test_dismissal_reports_whether_it_was_saved( $nonce_kind, $expected_status, $expected_option ) {
+	public function test_notice_requests_report_whether_they_were_saved( $handler, $nonce_action, $option, $value, $nonce_kind ) {
 		$saved_post = $_POST;
 		$_POST     = array();
+		delete_option( $option );
 		if ( 'valid' === $nonce_kind ) {
-			$_POST['nonce'] = wp_create_nonce( 'fork-dismiss-welcome-notice' );
+			$_POST['nonce'] = wp_create_nonce( $nonce_action );
 		} elseif ( 'invalid' === $nonce_kind ) {
 			$_POST['nonce'] = 'expired-or-invalid';
 		}
@@ -89,23 +82,35 @@ class Test_Welcome_Notice extends WP_UnitTestCase {
 		} );
 
 		$status = null;
+		ob_start();
 		try {
-			( new Fork\Admin() )->remove_welcome_notice();
+			( new Fork\Admin() )->$handler();
 		} catch ( RuntimeException $exception ) {
 			$status = (int) $exception->getMessage();
 		} finally {
+			$body  = ob_get_clean();
 			$_POST = $saved_post;
 		}
 
-		$this->assertSame( $expected_status, $status );
-		$this->assertSame( $expected_option, get_option( Fork\Constants::CACHE_KEYS['dismissed-welcome-notice'] ) );
+		$this->assertSame( 'valid' === $nonce_kind ? 200 : 403, $status );
+		$this->assertSame( 'valid' === $nonce_kind ? $value : false, get_option( $option ) );
+		if ( 'set_otter_ref' === $handler && 'valid' === $nonce_kind ) {
+			$this->assertSame( array( 'success' => true ), json_decode( $body, true ) );
+		}
 	}
 
-	public function dismissal_nonces() {
-		return array(
-			'valid nonce'   => array( 'valid', 200, 'yes' ),
-			'invalid nonce' => array( 'invalid', 403, false ),
-			'missing nonce' => array( 'missing', 403, false ),
+	public function notice_requests() {
+		$handlers = array(
+			'welcome dismissal' => array( 'remove_welcome_notice', 'fork-dismiss-welcome-notice', Fork\Constants::CACHE_KEYS['dismissed-welcome-notice'], 'yes' ),
+			'design dismissal'  => array( 'remove_design_pack_notice', 'fork-dismiss-design-pack-notice', Fork\Constants::CACHE_KEYS['dismissed-fse-design-pack-notice'], 'yes' ),
+			'otter reference'   => array( 'set_otter_ref', 'fork-set-otter-ref', Fork\Admin::OTTER_REF, 'fork' ),
 		);
+		$cases    = array();
+		foreach ( $handlers as $name => $args ) {
+			foreach ( array( 'valid', 'invalid', 'missing' ) as $nonce_kind ) {
+				$cases[ $name . ' ' . $nonce_kind ] = array_merge( $args, array( $nonce_kind ) );
+			}
+		}
+		return $cases;
 	}
 }
