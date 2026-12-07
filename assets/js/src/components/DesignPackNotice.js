@@ -71,18 +71,23 @@ export default () => {
 		designPackNoticeData;
 	const { dismiss, recommends, learnMore, noticeHtml } = strings;
 
-	const dismissNotice = () => {
+	const dismissNotice = async () => {
 		const data = new window.FormData();
 
 		data.append( 'action', ajaxAction );
 		data.append( 'nonce', nonce );
 
-		fetch( ajaxUrl, {
-			method: 'POST',
-			body: data,
-		} ).then( () => {
-			setDismissed( true );
-		} );
+		try {
+			const response = await fetch( ajaxUrl, {
+				method: 'POST',
+				body: data,
+			} );
+			if ( response.ok ) {
+				setDismissed( true );
+			}
+		} catch {
+			// Keep the notice available for another dismissal attempt.
+		}
 	};
 
 	const classes = [ 'notice-wrap' ];
