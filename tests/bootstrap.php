@@ -7,6 +7,10 @@
 
 define( 'FORK_IGNORE_SOURCE_CHECK', true );
 
+if ( ! defined( 'WP_PLUGIN_DIR' ) ) {
+	define( 'WP_PLUGIN_DIR', __DIR__ . '/fixtures/plugins' );
+}
+
 $_tests_dir = getenv( 'WP_TESTS_DIR' );
 
 if ( class_exists( '\Yoast\PHPUnitPolyfills\Autoload' ) === false ) {
